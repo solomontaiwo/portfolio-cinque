@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Orto a Quadri · Disegna il tuo orto</title><meta name="description" content="Scegli una coltura e tocca i riquadri per assegnare lo spazio. Ogni riquadro misura 50 × 50 cm.">
+<style>
+*{box-sizing:border-box}body{--a:#276042;max-width:890px;margin:auto;padding:28px 5%;font:17px/1.5 system-ui;background:#eff6e8;color:#242627}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{color:var(--a);font-weight:750;border-bottom:1px solid #0002;padding-bottom:16px}
+h1{font:normal clamp(38px,6vw,64px)/1.07 Georgia;letter-spacing:-.045em;margin:40px 0 12px}
+p,small{color:#55595a}article{background:white;border-radius:20px;padding:clamp(16px,4vw,32px);margin:24px 0;box-shadow:0 6px 24px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:16px}label{font-size:15px;font-weight:600;display:block}
+input,select,textarea,button{font:inherit;border:1px solid #0003;padding:11px;border-radius:10px;background:white;color:inherit;max-width:100%}
+input:not([type=checkbox]),textarea,select{width:100%;display:block;margin-top:5px}
+button{background:var(--a);color:white;cursor:pointer;border:none}button:disabled{opacity:.5}
+a{color:var(--a)}strong{display:block;color:var(--a);font-size:clamp(26px,4vw,40px);letter-spacing:-1px}
+section{margin:20px 0 0}.line{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #0002;padding:10px 0;overflow-wrap:anywhere}
+footer{border-top:1px solid #0002;padding-top:20px;margin-top:28px}input:invalid{outline:2px solid #b43e33}
+@media print{footer,button,header{display:none}body,article{background:white;padding:0;box-shadow:none}.line{break-inside:avoid}}
+#bed{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:20px auto;max-width:510px}#bed button{display:block;aspect-ratio:1;padding:0;color:#62452c;font-size:clamp(15px,4vw,27px);border-radius:5px;border:1px solid #0002}
+</style>
+<header><span>✿　Orto a Quadri</span><small>GIARDINAGGIO</small></header>
+<h1>Disegna il tuo orto</h1><p>Scegli una coltura e tocca i riquadri per assegnare lo spazio. Ogni riquadro misura 50 × 50 cm.</p>
+<article><label>Coltura<select id="crop"></select></label><div id="bed"></div><small>4 × 3 metri · Seleziona Libero per cancellare.</small><section id="out"></section><p>Le superfici indicano lo spazio assegnato. Stampa la mappa prima di uscire.</p><button onclick="print()">Stampa mappa</button></article>
+<footer><span>Vuoi una griglia per un orto didattico?<br><small>Personalizzazione da 29 € · Preventivo senza impegno</small></span><a href="mailto:taiwo.o.solomon@gmail.com?subject=Orto%20a%20Quadri%20-%20preventivo">Chiedi un preventivo ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id)
+function line(parent,a,b){
+ const row=document.createElement('div'),v=document.createElement('b')
+ row.className='line';v.textContent=b;row.append(a,v);parent.append(row)
+}
+
+const crops=['· Libero','🍅 Pomodori','🥕 Carote','🥬 Insalata','🫑 Peperoni','🧅 Cipolle','🍓 Fragole','🌿 Erbe']
+crops.forEach((v,i)=>$('crop').add(new Option(v,i)))
+$('crop').value='1'
+const cells=Array(48).fill(0)
+function update(){
+ $('out').replaceChildren()
+ crops.forEach((v,i)=>{const n=cells.filter(x=>x===i).length;if(n)line($('out'),v,(n/4).toLocaleString('it-IT')+' m²')})
+}
+cells.forEach((_,i)=>{
+ const btn=document.createElement('button')
+ function paint(v){cells[i]=v;btn.textContent=crops[v].split(' ')[0];btn.style.background=v?'#dcecc7':'#f6ead7';btn.setAttribute('aria-label','Riga '+(1+Math.floor(i/8))+', colonna '+(1+i%8)+', '+crops[v])}
+ btn.onclick=()=>{paint(+$('crop').value);update()};paint(0);$('bed').append(btn)
+});update()
+</script></html>

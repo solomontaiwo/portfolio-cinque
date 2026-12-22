@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Battito · Metronomo da studio</title><meta name="description" content="Imposta il tempo o batti quattro volte sul pulsante Tap. Il primo battito della misura ha un suono più acuto.">
+<style>
+*{box-sizing:border-box}body{--a:#48369e;max-width:890px;margin:auto;padding:28px 5%;font:17px/1.5 system-ui;background:#f0efff;color:#242627}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{color:var(--a);font-weight:750;border-bottom:1px solid #0002;padding-bottom:16px}
+h1{font:normal clamp(38px,6vw,64px)/1.07 Georgia;letter-spacing:-.045em;margin:40px 0 12px}
+p,small{color:#55595a}article{background:white;border-radius:20px;padding:clamp(16px,4vw,32px);margin:24px 0;box-shadow:0 6px 24px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:16px}label{font-size:15px;font-weight:600;display:block}
+input,select,textarea,button{font:inherit;border:1px solid #0003;padding:11px;border-radius:10px;background:white;color:inherit;max-width:100%}
+input:not([type=checkbox]),textarea,select{width:100%;display:block;margin-top:5px}
+button{background:var(--a);color:white;cursor:pointer;border:none}button:disabled{opacity:.5}
+a{color:var(--a)}strong{display:block;color:var(--a);font-size:clamp(26px,4vw,40px);letter-spacing:-1px}
+section{margin:20px 0 0}.line{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #0002;padding:10px 0;overflow-wrap:anywhere}
+footer{border-top:1px solid #0002;padding-top:20px;margin-top:28px}input:invalid{outline:2px solid #b43e33}
+@media print{footer,button,header{display:none}body,article{background:white;padding:0;box-shadow:none}.line{break-inside:avoid}}
+#lights{display:flex;gap:12px;margin:32px 0}i{flex:1;background:#e8e4fa;height:48px;border-radius:10px}i.on{background:var(--a)}i.on:first-child{background:#e75837}#start{width:100%}#display{text-align:center;font-size:58px}input{accent-color:var(--a)}
+</style>
+<header><span>♫　Battito</span><small>MUSICA · RITMO</small></header>
+<h1>Metronomo da studio</h1><p>Imposta il tempo o batti quattro volte sul pulsante Tap. Il primo battito della misura ha un suono più acuto.</p>
+<article><strong id="display"></strong><input aria-label="Tempo" type="range" min="30" max="240" value="100" id="tempo"><section class="row"><button id="minus">− 1</button><button id="tap">Tap</button><button id="plus">+ 1</button><label>Battiti per misura<select id="beats"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select></label></section><div id="lights"></div><button id="start">Avvia</button><p id="note">Abbassa il volume prima di iniziare. Il metronomo si ferma quando cambi scheda.</p></article>
+<footer><span>Vuoi un metronomo per la tua scuola?<br><small>Personalizzazione da 29 € · Preventivo senza impegno</small></span><a href="mailto:taiwo.o.solomon@gmail.com?subject=Battito%20-%20preventivo">Chiedi un preventivo ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id)
+function line(parent,a,b){
+ const row=document.createElement('div'),v=document.createElement('b')
+ row.className='line';v.textContent=b;row.append(a,v);parent.append(row)
+}
+
+let audio,timer,next,beat=0,taps=[],running=false,session=0
+function update(){
+ $('display').textContent=$('tempo').value+' BPM'
+ $('lights').replaceChildren(...Array.from({length:+$('beats').value},()=>document.createElement('i')))
+ beat=0
+}
+$('tempo').oninput=$('beats').onchange=update
+for(const id of ['plus','minus'])$(id).onclick=()=>{$('tempo').value=+$('tempo').value+(id==='plus'?1:-1);update()}
+$('tap').onclick=()=>{
+ const t=performance.now()
+ if(t-taps.at(-1)>2100)taps=[]
+ taps.push(t);taps=taps.slice(-5)
+ if(taps.length>1){$('tempo').value=Math.round(60000*(taps.length-1)/(t-taps[0]));update()}
+}
+function tick(){
+ if(next<audio.currentTime)next=audio.currentTime
+ while(next<audio.currentTime+.08){
+  const tone=audio.createOscillator(),gain=audio.createGain(),i=beat,s=session
+  tone.frequency.value=i?660:990;gain.gain.setValueAtTime(.12,next);gain.gain.exponentialRampToValueAtTime(.0001,next+.045)
+  tone.connect(gain);gain.connect(audio.destination);tone.start(next);tone.stop(next+.05)
+  setTimeout(()=>{if(s===session)Array.from($('lights').children).forEach((x,j)=>x.classList.toggle('on',j===i))},(next-audio.currentTime)*1000)
+  next+=60/+$('tempo').value;beat=(beat+1)%+$('beats').value
+ }
+}
+function stop(){session++;running=false;clearInterval(timer);$('start').textContent='Avvia';update();if(audio)audio.suspend()}
+$('start').onclick=async()=>{
+ if(running)return stop()
+ try{audio ||= new AudioContext();running=true;const s=++session;await audio.resume();if(s!==session)return
+ next=audio.currentTime;tick();timer=setInterval(tick,25);$('start').textContent='Ferma'}
+ catch{stop();$('note').textContent='Audio non disponibile in questo browser.'}
+}
+document.onvisibilitychange=()=>{if(document.hidden&&running)stop()};update()
+</script></html>
